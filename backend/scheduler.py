@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 
 from sqlalchemy import select
 
+from backend import nexus
 from backend.database import SessionLocal
 from backend.models import Service
 from backend.monitor import check_service
@@ -45,6 +46,7 @@ async def monitor_loop(slug, stop):
 
 @asynccontextmanager
 async def lifespan(app):
+    await asyncio.to_thread(nexus.register_local)
     stop = asyncio.Event()
     jobs = [asyncio.create_task(monitor_loop(slug, stop)) for slug in TARGETS]
     try:

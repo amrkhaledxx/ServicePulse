@@ -11,7 +11,7 @@ from sqlalchemy import MetaData, create_engine, event
 from sqlalchemy.pool import StaticPool
 
 # Prevent the production database URL from ever being used in this process.
-with patch.dict(os.environ, SERVICEPULSE_DOCKER="0", SERVICEPULSE_SLOW_MS="500"), \
+with patch.dict(os.environ, SERVICEPULSE_DOCKER="0", SERVICEPULSE_NEXUS="0", SERVICEPULSE_SLOW_MS="500"), \
         patch("dotenv.dotenv_values", return_value={"DB_PASSWORD": "unused"}), \
         patch("sqlalchemy.create_engine", return_value=None):
     from backend.main import app

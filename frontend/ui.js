@@ -26,7 +26,8 @@ function serviceCard(s){
    bars.push('<i class="'+(r.status==='UP'?'ok':'bad')+'" title="'+esc(label)+'"></i>');
  }
  const ms=s.status==='UP'?s.last_check?.response_time_ms:null;
- return '<div class="service"><div class="row"><b>'+esc(s.service)+'</b>'+pill(s.status)+'</div><div class="bars">'+bars.join('')+'</div><div class="row small"><span>'+tr('Last check','آخر فحص')+' · '+(s.last_check?clock(s.last_check.checked_at):'—')+'</span><bdi dir="ltr">'+money(ms,2)+(ms==null?'':' ms')+'</bdi></div></div>';
+ const detail=s.slug==='nexus'?tr('UI heartbeat','نبض الواجهة'):money(ms,2)+(ms==null?'':' ms');
+ return '<div class="service"><div class="row"><b>'+esc(s.service)+'</b>'+pill(s.status)+'</div><div class="bars">'+bars.join('')+'</div><div class="row small"><span>'+tr('Last check','آخر فحص')+' · '+(s.last_check?clock(s.last_check.checked_at):'—')+'</span><bdi dir="ltr">'+detail+'</bdi></div></div>';
 }
 function table(alerts,rows,compact){
  const headings=alerts?[tr('Service','الخدمة'),tr('Event','الحدث'),tr('Details','التفاصيل'),tr('Time','الوقت')]:
@@ -43,6 +44,7 @@ function table(alerts,rows,compact){
 }
 function chart(services){
  const box=$('chart'); if(!box)return;
+ services=services.filter(s=>s.slug!=='nexus');
  const w=box.clientWidth,h=box.clientHeight,left=39,right=w-12,bottom=h-30;
  const times=services.flatMap(s=>s.history.map(r=>+stamp(r.checked_at)));
  const ms=services.flatMap(s=>s.history.map(r=>r.response_time_ms)).filter(v=>v!=null);
@@ -125,9 +127,16 @@ function render(){
  metric(1,tr('Observed uptime','نسبة التشغيل'),rate,tr('Coverage · ','التغطية · ')+coverage)+
  metric(2,tr('Total checks','إجمالي الفحوصات'),money(sum('total_checks')),money(sum('failed_checks'))+tr(' failed checks',' فحص غير ناجح'))+
  metric(3,tr('Incidents','الأعطال'),money(sum('incidents_count')),money(sum('open_incidents'))+tr(' currently open',' عطل مفتوح'));
- const keys=data.map(s=>'<span class="key"><i class="dot" style="color:'+color(s)+'"></i>'+esc(s.service)+'</span>').join('');
+ const keys=data.filter(s=>s.slug!=='nexus').map(s=>'<span class="key"><i class="dot" style="color:'+color(s)+'"></i>'+esc(s.service)+'</span>').join('');
  $('view').innerHTML='<section class="stats">'+stats+'</section><div class="panels"><section class="panel card"><div class="row"><div><h2>'+tr('Response time','زمن الاستجابة')+'</h2><p class="small">'+tr('Last 20 checks per service · ms','آخر 20 فحص لكل خدمة · مللي ثانية')+'</p></div><div class="legend">'+keys+'</div></div><div id="chart"></div></section><section class="panel card"><h2>'+tr('Service health','حالة كل خدمة')+'</h2><p class="small">'+tr('Last 20 checks · newest on the right','آخر 20 فحص · الأحدث على اليمين')+'</p>'+data.map(serviceCard).join('')+'</section></div>'+table(false,incidents,true)+table(true,alerts,true);
- chart(data);
+ if(data.length===1&&data[0].slug==='nexus'){
+    const panel=$('chart').closest('.panel');
+    panel.parentElement.style.gridTemplateColumns='minmax(0,1fr)';
+    panel.remove();
+ }else{
+    if(data.length>2&&window.innerWidth>950)$('chart').style.height='305px';
+    chart(data);
+ }
 }
 let requestId=0;
 async function get(path,signal){

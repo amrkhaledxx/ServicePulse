@@ -12,6 +12,7 @@ backend/*
 !backend/main.py
 !backend/models.py
 !backend/monitor.py
+!backend/nexus.py
 !backend/scheduler.py
 !backend/stats_cache.py
 !backend/targets.py

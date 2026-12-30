@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from fastapi import HTTPException
 from sqlalchemy import select
 
+from backend import nexus
 from backend.models import Service
 
 
@@ -26,6 +27,11 @@ TARGETS = {
         {"service": "DemoAPI", "status": "ok"},
     ),
 }
+
+
+NEXUS = Target("Nexus AI", nexus.ADDRESS, {})
+if nexus.enabled():
+    TARGETS["nexus"] = NEXUS
 
 
 def get_service(db, slug):

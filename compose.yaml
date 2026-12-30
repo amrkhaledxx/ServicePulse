@@ -83,6 +83,11 @@ services:
       techstore:
         condition: service_healthy
     secrets: [pulse_pw]
+    volumes:
+      - type: bind
+        source: ./runtime/nexus
+        target: /run/servicepulse/nexus
+        read_only: true
     environment:
       SERVICEPULSE_DOCKER: "1"
       SERVICEPULSE_DESKTOP: "0"

@@ -6,7 +6,7 @@ import httpx
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import select
 
-from backend import alerts, desktop, live
+from backend import alerts, desktop, live, nexus
 from backend.database import SessionLocal
 from backend.incidents import router as incidents_router, save_check
 from backend.models import HealthCheck, Service
@@ -51,6 +51,12 @@ def record(row):
     }
 
 
+def read_target(target):
+    if target.url == nexus.ADDRESS:
+        return nexus.read_status(), None, None
+    return probe(target)
+
+
 def check_service(slug):
     with SessionLocal() as db:
         service = get_service(db, slug)
@@ -62,7 +68,7 @@ def check_service(slug):
         service_id = service.id
 
     # Release the SQL connection before the network request.
-    status, code, ms = probe(target)
+    status, code, ms = read_target(target)
     ready = alerts.prepare_alerts()
     with SessionLocal.begin() as db:
         check = HealthCheck(service_id=service_id, status=status,

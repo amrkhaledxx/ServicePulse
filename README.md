@@ -1,6 +1,6 @@
 # ServicePulse
 
-ServicePulse checks two FastAPI services every 10 seconds and shows their health on a live English and Arabic dashboard. It keeps a history of each check, groups repeated failures into a single incident and records when the service recovers.
+ServicePulse checks two FastAPI services and an optional Nexus AI desktop heartbeat every 10 seconds and shows their health on a live English and Arabic dashboard. It keeps a history of each check, groups repeated failures into a single incident and records when the service recovers.
 
 In a Docker recovery drill, seven consecutive DemoAPI checks failed while TechStore stayed online. ServicePulse opened one incident and closed it on the first successful check. The [regression test](tests/test_monitoring.py) reproduces that sequence without taking a service offline.
 
@@ -52,6 +52,10 @@ try {
 
 Watch DemoAPI change from UP to DOWN and back to UP. In the Incidents tab, check that the same incident changes from OPEN to RESOLVED. The exact check count depends on when you stopped the container.
 
+## Optional Nexus AI desktop monitoring
+
+The Windows integration samples the Qt event loop, independently of the HTTP endpoints. See [Nexus setup](integrations/README.md). A responsive window does not guarantee that inference, voice or another subsystem works. Nexus contributes uptime, history, alerts and incidents. The HTTP latency chart only includes network probes.
+
 ## Read the metrics
 
 | Metric | Interpretation |
@@ -77,7 +81,7 @@ For example, 100% observed uptime at 5% coverage means every observed interval w
 
 ## Tests
 
-From the repository root with a Python 3.13 virtual environment active, run the 20 offline tests.
+From the repository root with a Python 3.13 virtual environment active, run the 25 offline tests.
 
 ```powershell
 python -m pip install -r docker/pulse-requirements.txt
