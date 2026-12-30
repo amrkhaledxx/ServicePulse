@@ -1,0 +1,42 @@
+name: ServicePulse tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container: python:3.13-bookworm
+    services:
+      pg-test:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: pulse_test
+          POSTGRES_USER: pulse_test
+          POSTGRES_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+        options: >-
+          --health-cmd "pg_isready -U pulse_test -d pulse_test"
+          --health-interval 5s --health-timeout 4s --health-retries 12
+      redis-test:
+        image: redis:8-alpine
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 4s --health-retries 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install ServicePulse dependencies
+        run: python -m pip install -r docker/pulse-requirements.txt
+      - name: Run offline tests
+        run: python -m unittest discover -s tests -t . -v
+      - name: Check PostgreSQL and Redis together
+        env:
+          PULSE_TEST_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+        run: python -m tests.ci_services

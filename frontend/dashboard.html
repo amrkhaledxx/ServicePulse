@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ServicePulse · Monitor</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/dashboard/ui.css">
+<script defer src="/dashboard/ui.js"></script>
+</head>
+<body>
+<header><div class="wrap top">
+<div class="brand" dir="ltr"><svg width="33" height="33" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#4964ff"/><path d="M4 19H10L14 9L20 27L25 15L27 19H32" fill="none" stroke="white" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>ServicePulse</div>
+<nav id="nav"></nav>
+<div class="actions"><button id="live"></button><button id="language">عربي</button></div>
+</div></header>
+<main class="wrap">
+<div class="heading">
+<div><h1 id="title"></h1><div id="updated" aria-live="polite"></div></div>
+<div class="controls">
+<select id="service"></select>
+<div id="range"></div>
+<button id="refresh" aria-label="Refresh"><svg viewBox="0 0 24 24"><path d="M20 4v6h-6m6 0A8.4 8.4 0 1 0 19 17"/></svg></button>
+</div></div>
+<div id="warning" role="alert" hidden></div>
+<div id="view" aria-busy="true"></div>
+</main>
+</body></html>

@@ -1,0 +1,110 @@
+name: servicepulse-lab
+
+x-python: &python
+  restart: unless-stopped
+  init: true
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  read_only: true
+  tmpfs:
+    - /tmp:rw,nosuid,nodev,size=32m
+
+x-ready: &ready
+  interval: 5s
+  timeout: 4s
+  retries: 12
+  start_period: 15s
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/admin_pw
+    secrets: [admin_pw, pulse_pw, store_pw]
+    volumes:
+      - pgdata:/var/lib/postgresql
+    configs:
+      - source: init_db
+        target: /docker-entrypoint-initdb.d/01-apps.sql
+    healthcheck:
+      <<: *ready
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "postgres"]
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      <<: *ready
+      test: ["CMD", "redis-cli", "ping"]
+
+  techstore:
+    <<: *python
+    build:
+      context: .
+      dockerfile: docker/Store.Dockerfile
+      additional_contexts:
+        techsrc: ../TechStore
+    depends_on:
+      postgres:
+        condition: service_healthy
+    secrets: [store_pw, store_jwt]
+    volumes:
+      - photos:/app/var
+    ports: ["127.0.0.1:18000:8000"]
+    healthcheck:
+      <<: *ready
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/', timeout=2).close()"]
+
+  demo:
+    <<: *python
+    build:
+      context: .
+      dockerfile: docker/Pulse.Dockerfile
+    command: ["python", "-m", "uvicorn", "backend.demo_api:app", "--host", "0.0.0.0", "--port", "8002", "--lifespan", "off"]
+    ports: ["127.0.0.1:18002:8002"]
+    healthcheck:
+      <<: *ready
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8002/health', timeout=2).close()"]
+
+  api:
+    <<: *python
+    build:
+      context: .
+      dockerfile: docker/Pulse.Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      demo:
+        condition: service_healthy
+      techstore:
+        condition: service_healthy
+    secrets: [pulse_pw]
+    environment:
+      SERVICEPULSE_DOCKER: "1"
+      SERVICEPULSE_DESKTOP: "0"
+    ports: ["127.0.0.1:18001:8001"]
+    healthcheck:
+      <<: *ready
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8001/health', timeout=2).close()"]
+
+volumes:
+  pgdata:
+  photos:
+
+configs:
+  init_db:
+    file: ./docker/init.sql
+
+secrets:
+  admin_pw:
+    file: ./docker/.secrets/admin_pw
+  pulse_pw:
+    file: ./docker/.secrets/pulse_pw
+  store_pw:
+    file: ./docker/.secrets/store_pw
+  store_jwt:
+    file: ./docker/.secrets/store_jwt
